@@ -365,6 +365,14 @@ export function WriterDesk({ project, open, records, onSaved, onRecordsChanged, 
     } catch (error) { toast.error(error instanceof Error ? error.message : "Export failed."); }
   }, [fields.title, fields.body, screenplay, sceneNumbers, revisedBlocks, baseline]);
 
+  async function exportOmc() {
+    if (!saved || dirty) return;
+    try {
+      const entities = await localApi.exportOmc(saved);
+      downloadText(`${safeFilename(saved.data.title)}-v${saved.version}.omc.json`, JSON.stringify(entities, null, 2), 'application/json');
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'MovieLabs OMC export failed.'); }
+  }
+
   useEffect(() => {
     if (!active) return;
     const command = (event: Event) => {
@@ -440,6 +448,7 @@ export function WriterDesk({ project, open, records, onSaved, onRecordsChanged, 
                 <DropdownMenuItem onSelect={() => exportAs("docx")}>Word (.docx)</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => exportAs("fountain")}>Fountain (.fountain)</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => exportAs("txt")}>Plain text, paginated (.txt)</DropdownMenuItem>
+                <DropdownMenuItem disabled={!saved || dirty} onSelect={() => void exportOmc()}>MovieLabs OMC JSON (saved draft)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button size="sm" onClick={() => developmentMode ? development.current?.save() : void save()} disabled={developmentMode ? !developmentState.canSave : busy || !dirty} title={developmentMode ? 'Save world and development (⌘S)' : 'Save screenplay (⌘S)'}><Save className="h-4 w-4 mr-1" />{!developmentMode && busy ? "Saving…" : "Save"}</Button>

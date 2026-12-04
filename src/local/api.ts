@@ -14,6 +14,8 @@ export class LocalApiError extends Error {
 }
 
 const MESSAGES: Record<string, string> = {
+  OMC_DRAFT_CHANGED: 'The saved draft changed. Reload it before exporting OMC.',
+  OMC_DRAFT_NOT_FOUND: 'Save a screenplay before exporting OMC.',
   BRAND_SOURCE_CHANGED: 'The saved draft changed. Scan and review the new revision before continuing.',
   BRAND_TRANSFER_REQUIRED: 'Transfer this saved revision through Connect → QiMovi before reading financing.',
   BRAND_TRANSFER_DIVERGED: 'The connected draft or project differs from the last transfer. Review the connection and transfer before continuing.',
@@ -136,6 +138,8 @@ function assertRecord(value: unknown): WorkspaceRecord {
 }
 
 export const localApi = {
+  exportOmc: ({ id, version, sha256 }: Pick<WorkspaceRecord, 'id' | 'version' | 'sha256'>) =>
+    request<unknown[]>(`/api/omc/screenplay?${new URLSearchParams({ draftId: id, version: String(version), sha256 })}`),
   pocket: {
     prepare: (draftId: string) => request<PocketPreparedTrip>('/api/pocket-exchange/prepare', { method: 'POST', body: JSON.stringify({ draftId }) }),
     linkedUrl: (exchangeId: string) => `/api/pocket-exchange/linked?exchangeId=${encodeURIComponent(exchangeId)}`,

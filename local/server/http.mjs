@@ -1,3 +1,4 @@
+import { omcDraftRequest, savedDraftOmc } from '../contracts/movielabs-omc.mjs';
 import { openResourceJournal } from '../accounting/resource-journal.mjs';
 import { resourceSnapshot } from './resource-accounting.mjs';
 import { scanWriterBrands } from './brand-planning.mjs';
@@ -12,7 +13,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { WorkspaceStore, LocalError, check, loadConfig, acquireLock, privateDirectory, sha256, ID } from './storage.mjs';
+import { WorkspaceStore, LocalError, check, loadConfig, acquireLock, privateDirectory, sha256, canonicalJson, ID } from './storage.mjs';
 import { validateRecord } from './contracts.mjs';
 import { QiMoviBridge } from './qimovi.mjs';
 import { QiMoviLibrary } from './qimovi-library.mjs';
@@ -119,6 +120,14 @@ export async function startServer({ directory, port = 0, dist = null, loginNonce
               }
               throw new LocalError('RESOURCE_ROUTE_NOT_FOUND', 404);
             } catch (e) { throw new LocalError(/^RESOURCE_[A-Z_]+$/.test(e.code ?? '') ? e.code : 'RESOURCE_UNAVAILABLE', [404,409,413,422].includes(e.status) ? e.status : 503); }
+          }
+          if (url.pathname === '/api/omc/screenplay' && req.method === 'GET') {
+            const ref = omcDraftRequest(url.searchParams);
+            check(ref, 'OMC_DRAFT_REQUEST_INVALID', 422);
+            const draft = store.current(ref.id);
+            check(draft?.kind === 'screenplay-draft', 'OMC_DRAFT_NOT_FOUND', 404);
+            check(draft.version === ref.version && draft.sha256 === ref.sha256 && sha256(canonicalJson(draft.data)) === ref.sha256, 'OMC_DRAFT_CHANGED', 409);
+            return json(res, 200, savedDraftOmc(draft, 'qiscreenwrite').entities);
           }
           if (url.pathname === '/api/bootstrap' && req.method === 'GET') return json(res, 200, { project: store.project(), records: store.list(), connectors: { qimovi: qimovi.status() } });
           if (url.pathname === '/api/brands/scan' && req.method === 'POST') {
